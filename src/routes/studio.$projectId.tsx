@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { Shell } from "@/components/shell";
 import { StudioView, type StudioModel } from "@/components/studio-view";
 import { planAdvertisement } from "@/lib/nomadguard/api";
@@ -70,23 +70,23 @@ function LiveStudio({ id }: { id: string }) {
   const project = useStudio((state) => state.projects[id]);
   const patch = useStudio((state) => state.patch);
   const [hydrated, setHydrated] = useState(false);
-  const planned = useRef<string | null>(null);
+  const needsPlan = project?.status === "planning" && !project.strategy;
+  const brief = project?.briefText;
+  const duration = project?.duration;
+  const aspectRatio = project?.aspectRatio;
 
   useEffect(() => {
-    void useStudio.persist.rehydrate();
-    setHydrated(true);
+    void Promise.resolve(useStudio.persist.rehydrate()).finally(() => setHydrated(true));
   }, []);
 
   useEffect(() => {
-    if (!project || project.strategy || project.status !== "planning") return;
-    if (planned.current === id) return;
-    planned.current = id;
+    if (!hydrated || !needsPlan || !brief || !duration || !aspectRatio) return;
     let cancelled = false;
     void (async () => {
       try {
         const settled = await settlePlanRequest(() =>
           planAdvertisement({
-            data: { brief: project.briefText, duration: project.duration, aspectRatio: project.aspectRatio },
+            data: { brief, duration, aspectRatio },
           }),
         );
         if (cancelled) return;
@@ -119,7 +119,7 @@ function LiveStudio({ id }: { id: string }) {
     return () => {
       cancelled = true;
     };
-  }, [id, patch, project]);
+  }, [id, patch, hydrated, needsPlan, brief, duration, aspectRatio]);
 
   if (!hydrated) {
     return (
@@ -186,14 +186,19 @@ function toModel(project: StudioProject, patch: (id: string, partial: Partial<St
       }),
     onRevise: async (note) => {
       patch(project.id, { status: "planning", error: null });
-      const result = await planAdvertisement({
+      const settled = await settlePlanRequest(() => planAdvertisement({
         data: {
           brief: project.briefText,
           duration: project.duration,
           aspectRatio: project.aspectRatio,
           revision: note,
         },
-      });
+      }));
+      if (!settled.ok) {
+        patch(project.id, { status: "failed", error: settled.error });
+        return;
+      }
+      const result = settled.result;
       if (!result.ok) {
         patch(project.id, { status: "failed", error: (result as { error?: string }).error ?? "Unknown error" });
         return;
