@@ -11,11 +11,11 @@ import {
   Sparkles,
 } from "lucide-react";
 import { buildProcessSteps, ProcessRail } from "@/components/process-rail";
-import { generateStill, previewNarration, startImagineVideo, pollImagineVideo, listVideoModels, runCreativeStrategy, AUTO_VIDEO_MODEL } from "@/lib/nomadguard/api";
+import { generateStill, previewNarration, startImagineVideo, pollImagineVideo, listVideoModels, AUTO_VIDEO_MODEL } from "@/lib/nomadguard/api";
 import type { VideoModel, VideoProviderId } from "@/lib/nomadguard/api";
 import { composeCommercialVideoPrompt, craftStillPrompt } from "@/lib/nomadguard/strategy";
 import type { CreativeQa, QaReport, Storyboard, Strategy } from "@/lib/nomadguard/types";
-import type { CreativeStrategyOutput, ProductionHandoff } from "@/lib/nomadguard/strategy";
+import type { ProductionHandoff } from "@/lib/nomadguard/strategy";
 
 const AGENTS = {
   director: { name: "Creative Director", icon: Clapperboard },
@@ -87,7 +87,6 @@ function downloadJson(filename: string, data: unknown) {
 
 export function StudioView({ model }: { model: StudioModel }) {
   const [selected, setSelected] = useState(model.strategy?.selectedAngleId ?? "");
-  const [creativeStrategy, setCreativeStrategy] = useState<CreativeStrategyOutput | null>(null);
   const [busyScene, setBusyScene] = useState<string | null>(null);
   const [voiceBusy, setVoiceBusy] = useState(false);
   const [videoBusy, setVideoBusy] = useState(model.status === "generating");
@@ -176,73 +175,29 @@ export function StudioView({ model }: { model: StudioModel }) {
     await audio.play();
   }
 
-  async function beginCreativeStrategy(brief: { brand: string; product: string; target_audience: string; pain_points: string; core_message: string; brand_identity: string; advertising_objective: string; target_platform: string; duration: number; aspect_ratio: string }) {
-    setCreativeStrategy(null);
-    model.onStatus?.("generating", null, null);
-    try {
-      const output = await runCreativeStrategy({ data: brief });
-      setCreativeStrategy(output);
-      // Automatically select the first angle and proceed to storyboard
-      setSelected(output.selected_concept.angle_id);
-      // Notify via the new onStrategyCompleted callback
-      model.onStrategyCompleted?.(output.production_handoff);
-    } catch (error) {
-      setLocalError(error instanceof Error ? error.message : "Creative strategy failed.");
-    } finally {
-      model.onStatus?.("ready", null, null);
-    }
-  }
-
   async function beginVideo() {
-    if (!model.storyboard) return;
+    if (!model.storyboard || videoBusy) return;
     setConfirmVideo(false);
     setVideoBusy(true);
     setLocalError(null);
-    // If we have a completed creative strategy, proceed to storyboard
-    if (creativeStrategy) {
-      // Notify via the new onStrategyCompleted callback
-      model.onStrategyCompleted?.(creativeStrategy.production_handoff);
-      // Continue to storyboard generation using the selected angle
-      const handoff = creativeStrategy.production_handoff;
-      const prompt = composeCommercialVideoPrompt({
-        ...model.storyboard,
-        // Use the selected angle's concept as the basis
-        scenes: model.storyboard.scenes.map((scene) => ({
-          ...scene,
-          videoPrompt: `${handoff.creative_direction} ${scene.purpose}`,
-        })),
-      });
+    try {
       const started = await startImagineVideo({
         data: {
-          prompt,
-          duration: handoff.duration_seconds,
-          aspectRatio: handoff.aspect_ratio,
+          prompt: composeCommercialVideoPrompt(model.storyboard),
+          duration: model.storyboard.duration,
+          aspectRatio: model.storyboard.aspectRatio,
           model: videoModel,
         },
       });
-      if (!started.ok) {
-        setVideoBusy(false);
-        model.onStatus?.("failed", started.error, null);
-        return;
-      }
+      if (!started.ok) throw new Error(started.error);
       model.onStatus?.("generating", null, started.providerJobId);
-      await watch(started.providerJobId);
-      return;
+      // The provider job effect owns polling; do not start a second poller here.
+    } catch (error) {
+      setVideoBusy(false);
+      const message = error instanceof Error ? error.message : "Video submission failed.";
+      setLocalError(message);
+      model.onStatus?.("failed", message, null);
     }
-    // Otherwise, run creative strategy first
-    const brief = {
-      brand: model.briefText || "NomadGuard",
-      product: "NomadGuard travel insurance",
-      target_audience: "travelers experiencing unexpected disruptions",
-      pain_points: "flight cancellations, lost luggage, trip delays",
-      core_message: "feel confident when travel disruptions occur",
-      brand_identity: "premium, reliable, protective",
-      advertising_objective: "promote NomadGuard travel insurance",
-      target_platform: "social media advertisement",
-      duration: 12,
-      aspect_ratio: model.storyboard?.aspectRatio ?? "9:16",
-    };
-    await beginCreativeStrategy(brief);
   }
 
   useEffect(() => {

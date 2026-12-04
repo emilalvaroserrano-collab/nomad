@@ -5,6 +5,7 @@ export async function readOllamaChatStream(response: Response): Promise<string> 
   const decoder = new TextDecoder();
   let buffer = "";
   let content = "";
+  let completed = false;
 
   function readLine(line: string) {
     if (!line.trim()) return;
@@ -30,6 +31,7 @@ export async function readOllamaChatStream(response: Response): Promise<string> 
     ) {
       content += data.message.content;
     }
+    if ("done" in data && data.done === true) completed = true;
   }
 
   while (true) {
@@ -37,7 +39,15 @@ export async function readOllamaChatStream(response: Response): Promise<string> 
     buffer += decoder.decode(value, { stream: !done });
     const lines = buffer.split(/\r?\n/);
     buffer = lines.pop() ?? "";
-    for (const line of lines) readLine(line);
+    for (const line of lines) {
+      readLine(line);
+      if (completed) break;
+    }
+    if (completed) {
+      void reader.cancel().catch(() => undefined);
+      buffer = "";
+      break;
+    }
     if (done) break;
   }
 

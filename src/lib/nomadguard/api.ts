@@ -503,7 +503,7 @@ async function completeJsonOllama(system: string, user: string): Promise<{ ok: t
         format: "json",
         options: { temperature: 0.7, num_predict: 4096 },
       }),
-      signal: AbortSignal.timeout(90000),
+      signal: AbortSignal.timeout(45000),
     });
     if (!response.ok) {
       return { ok: false, error: `Ollama Cloud returned ${response.status}.` };
@@ -647,7 +647,7 @@ export const planAdvertisement = createServerFn({ method: "POST" })
     return { brief, duration, aspectRatio, revision: input.revision?.slice(0, 1000) ?? "" };
   })
   .handler(async ({ data }) => {
-    const ask = `${PLAN_INSTRUCTION}\nDuration: ${data.duration} seconds. Aspect ratio: ${data.aspectRatio}.\nBrief:\n${data.brief}${data.revision ? `\nRevision request:\n${data.revision}` : ""}`;
+    const ask = `Duration: ${data.duration} seconds. Aspect ratio: ${data.aspectRatio}.\nBrief:\n${data.brief}${data.revision ? `\nRevision request:\n${data.revision}` : ""}`;
     const fallback = (reason: string) => {
       const plan = normalizePlan(localPlan(data.brief, data.duration, data.aspectRatio));
       return { ok: true as const, ...plan, model: "local-heuristic", notice: `${LOCAL_PLAN_NOTE} (${reason.slice(0, 200)})` };
@@ -659,17 +659,7 @@ export const planAdvertisement = createServerFn({ method: "POST" })
       const plan = normalizePlan(JSON.parse(extractLoose(content)));
       return { ok: true as const, ...plan, model: first.model };
     } catch (error) {
-      const repair = await completeJsonOllama(
-        PLAN_INSTRUCTION,
-        `${ask}\n\nThe previous response failed validation: ${planFailureMessage(error)}\nPrevious response:\n${content.slice(0, 4000)}\nReturn corrected JSON only.`,
-      );
-      if (!repair.ok) return fallback(repair.error);
-      try {
-        const plan = normalizePlan(JSON.parse(extractLoose(repair.text)));
-        return { ok: true as const, ...plan, model: repair.model, repaired: true };
-      } catch (repairError) {
-        return fallback(planFailureMessage(repairError));
-      }
+      return fallback(planFailureMessage(error));
     }
   });
 
