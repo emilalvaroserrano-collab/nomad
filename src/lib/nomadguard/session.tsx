@@ -41,9 +41,8 @@ export function AccountProvider({ children }: { children: React.ReactNode }) {
     return onAuthStateChanged(auth, (next) => {
       setUser(next);
       setReady(true);
-      if (!next) {
-        useStudio.setState({ projects: {} });
-      }
+      // Do not clear local projects on the initial signed-out state: browser-mode
+      // projects must survive a refresh. Explicit sign-out clears them below.
     });
   }, []);
 

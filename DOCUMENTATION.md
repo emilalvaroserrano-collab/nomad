@@ -160,6 +160,35 @@ Higgsfield supports Kling 3 and Seedance video models. The settings page saves a
 
 Cartesia is reserved for text-to-speech integration. The settings page recognizes `sonic-3` and supports saved keys.
 
+### Mac media for Storyboard & Prompts
+
+Open the studio on `http://127.0.0.1:8080` or `http://localhost:8080` on the Mac.
+Set the server-only `MEDIA_API_TOKEN` in the app's gitignored `.env` to the Mac API
+bearer token. The other Mac settings are listed in `sample.env`. Start the app
+with `npm run dev`. FFmpeg and FFprobe must be on PATH.
+
+The winning Part 1 angle and its free OpenCode model produce one validated JSON
+storyboard. The Mac Turbo checkpoint `flux2-klein-4b-mflux-q8` renders a
+768×1344 reference image. The deployed Mac API registers it as
+`flux2-klein-4b`. The same checkpoint serves the standalone Image page and
+studio still regeneration. LTX takes that image for
+scene 1 and the last decoded frame of the prepared scene 1 clip for scene 2.
+The studio displays actual Mac job statuses through SSE and shows percentages
+only when the Mac sends them.
+
+The `verify` preset requests two nine-second 576×1024 LTX sources at 16 fps.
+The app keeps the Mac job IDs and originals, cuts each source to eight seconds
+of footage, and validates the FFmpeg export at 16 seconds in 9:16. Use `trim`
+after this validation succeeds on the Mac. The `native` preset requires a real
+eight-second source on FFprobe. The Mac compose endpoint concatenates original
+job files, and the app's prepared export concatenates the verified cuts.
+
+Individual scene generation uses the finished reference image or scene 1.
+Cancellation asks the Mac API to cancel the active job and stops subsequent
+stages. The resource panel shows when the Mac releases the GPU. Original files
+stay on the Mac media server. Prepared previews and the final playable file are
+served from the app's temp directory and can be downloaded from the studio.
+
 ## Media and QA behavior
 
 The checked-in demo includes:

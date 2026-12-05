@@ -1,3 +1,4 @@
+import { MediaStoryboardPanel } from "@/components/media-storyboard-panel";
 import { useEffect, useRef, useState } from "react";
 import {
   AudioLines,
@@ -11,9 +12,11 @@ import {
   Sparkles,
 } from "lucide-react";
 import { buildProcessSteps, ProcessRail } from "@/components/process-rail";
+import { AngleCard, StrategySelectionSummary } from "@/components/creative-strategy-cards";
 import { generateStill, previewNarration, startImagineVideo, pollImagineVideo, listVideoModels, AUTO_VIDEO_MODEL } from "@/lib/nomadguard/api";
 import type { VideoModel, VideoProviderId } from "@/lib/nomadguard/api";
 import { composeCommercialVideoPrompt, craftStillPrompt } from "@/lib/nomadguard/strategy";
+import type { CreativeStrategy, StrategyMetrics } from "@/lib/nomadguard/creative-strategy";
 import type { CreativeQa, QaReport, Storyboard, Strategy } from "@/lib/nomadguard/types";
 import type { ProductionHandoff } from "@/lib/nomadguard/strategy";
 
@@ -29,9 +32,14 @@ const AGENTS = {
 
 export type StudioModel = {
   demo: boolean;
+  projectId?: string;
+  hasMediaStoryboard?: boolean;
+  hasVerifiedMedia?: boolean;
   name: string;
   briefText: string;
   strategy: Strategy | null;
+  creativeStrategy?: CreativeStrategy | null;
+  strategyMetrics?: StrategyMetrics | null;
   storyboard: Storyboard | null;
   videoUrl: string | null;
   narrationUrl?: string | null;
@@ -85,7 +93,11 @@ function downloadJson(filename: string, data: unknown) {
   URL.revokeObjectURL(url);
 }
 
-export function StudioView({ model }: { model: StudioModel }) {
+export function StudioView({ model, onRequestMediaStoryboard }: {
+  model: StudioModel;
+  onRequestMediaStoryboard?: () => void;
+}) {
+  const macMedia = Boolean(model.projectId && model.creativeStrategy);
   const [selected, setSelected] = useState(model.strategy?.selectedAngleId ?? "");
   const [busyScene, setBusyScene] = useState<string | null>(null);
   const [voiceBusy, setVoiceBusy] = useState(false);
@@ -97,6 +109,7 @@ export function StudioView({ model }: { model: StudioModel }) {
   const [localError, setLocalError] = useState<string | null>(null);
   const [confirmVideo, setConfirmVideo] = useState(false);
   const pollRef = useRef<number | null>(null);
+  const outputVideoRef = useRef<HTMLVideoElement | null>(null);
 
   useEffect(() => {
     setSelected(model.strategy?.selectedAngleId ?? "");
@@ -109,12 +122,12 @@ export function StudioView({ model }: { model: StudioModel }) {
   }, []);
 
   useEffect(() => {
-    if (model.status === "generating" && model.providerJobId && !model.videoUrl) {
+    if (!macMedia && model.status === "generating" && model.providerJobId && !model.videoUrl) {
       void watch(model.providerJobId);
     }
     // resume only when the job id appears
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [model.providerJobId, model.status]);
+  }, [model.providerJobId, model.status, macMedia]);
 
   async function watch(providerJobId: string) {
     if (pollRef.current) window.clearInterval(pollRef.current);
@@ -139,6 +152,25 @@ export function StudioView({ model }: { model: StudioModel }) {
     pollRef.current = window.setInterval(() => void tick(), 4000);
   }
 
+  async function enterOutputFullscreen() {
+    const video = outputVideoRef.current;
+    if (!video) return;
+    setLocalError(null);
+    if (typeof video.requestFullscreen !== "function") {
+      setLocalError("Fullscreen playback is not supported by this browser.");
+      return;
+    }
+    try {
+      await video.requestFullscreen();
+    } catch (cause) {
+      setLocalError(
+        cause instanceof Error
+          ? `Could not enter fullscreen: ${cause.message}`
+          : "Could not enter fullscreen playback.",
+      );
+    }
+  }
+
   async function regenerateStill(sceneId: string, promptText: string) {
     if (!model.storyboard || !model.onPatchStoryboard) return;
     const scene = model.storyboard.scenes.find((item) => item.id === sceneId);
@@ -148,7 +180,10 @@ export function StudioView({ model }: { model: StudioModel }) {
     const prompt = craftStillPrompt(model.storyboard, { ...scene, imagePrompt: promptText });
     const result = await generateStill({
       data: { prompt, aspectRatio: model.storyboard.aspectRatio },
-    });
+    }).catch((cause: unknown) => ({
+      ok: false as const,
+      error: cause instanceof Error ? cause.message : "The Mac image request failed.",
+    }));
     setBusyScene(null);
     if (!result.ok) {
       setLocalError(result.error);
@@ -202,6 +237,7 @@ export function StudioView({ model }: { model: StudioModel }) {
 
   useEffect(() => {
     let cancelled = false;
+    if (macMedia) return;
     void listVideoModels({})
       .then((data) => {
         if (cancelled) return;
@@ -210,7 +246,7 @@ export function StudioView({ model }: { model: StudioModel }) {
       })
       .catch(() => {});
     return () => { cancelled = true; };
-  }, []);
+  }, [macMedia]);
 
   const selectedAngle = model.strategy?.angles.find((angle) => angle.id === selected) ?? model.strategy?.angles[0];
   const error = localError || model.error;
@@ -235,17 +271,21 @@ export function StudioView({ model }: { model: StudioModel }) {
             status: model.status,
             briefText: model.briefText,
             strategy: model.strategy,
+            creativeStrategy: model.creativeStrategy ?? null,
             storyboard: model.storyboard,
+            macMedia,
+            hasMediaStoryboard: model.hasMediaStoryboard,
+            hasVerifiedMedia: model.hasVerifiedMedia,
             videoUrl: model.videoUrl,
             qa: model.qa,
             providerJobId: model.providerJobId,
             error: model.error,
             busyScene,
-            videoBusy,
+            videoBusy: !macMedia && videoBusy,
           })}
         />
 
-        {model.status === "planning" && !model.strategy && (
+        {!macMedia && model.status === "planning" && !model.strategy && (
           <div className="space-y-3" aria-hidden="true">
             <div className="skeleton h-24" />
             <div className="skeleton h-36" />
@@ -254,11 +294,12 @@ export function StudioView({ model }: { model: StudioModel }) {
         )}
         {!
           model.strategy
+          && !model.creativeStrategy
           && model.status !== "generating"
         && (
-          <div className="rounded-card border border-warning bg-mist p-4 text-sm mb-4">
-            <p className="font-medium text-warning">Creative strategies require an Ollama Cloud API key</p>
-            <p className="text-muted">Add your Ollama API key in Settings → Keys to generate creative angles. The key is stored securely in your browser cookie.</p>
+          <div className="rounded-card border border-line bg-mist p-4 text-sm mb-4">
+            <p className="font-medium text-ink">No creative strategy yet</p>
+            <p className="text-muted">Generate one from the creative strategy stage to see three angles and a recommended concept.</p>
           </div>
         )}
         {error && (
@@ -272,7 +313,34 @@ export function StudioView({ model }: { model: StudioModel }) {
           <p className="rounded-card bg-mist px-4 py-3 text-muted">{model.briefText}</p>
         </Agent>
 
-        {model.strategy && (
+        {model.creativeStrategy && (
+          <Agent id="strategist">
+            <p>
+              I generated {model.creativeStrategy.angles.length} advertising angles. The recommended concept is
+              highlighted.
+            </p>
+            <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+              {model.creativeStrategy.angles.map((angle, index) => (
+                <AngleCard
+                  key={angle.name}
+                  angle={angle}
+                  index={index}
+                  selected={angle.name === model.creativeStrategy?.selected_concept.name}
+                />
+              ))}
+            </div>
+            <StrategySelectionSummary selection={model.creativeStrategy.selected_concept} />
+            {model.strategyMetrics && (
+              <p className="text-xs text-muted">
+                Generated with {model.strategyMetrics.provider} · {model.strategyMetrics.model}
+                {model.strategyMetrics.totalMs !== undefined ? ` in ${(model.strategyMetrics.totalMs / 1000).toFixed(1)}s` : ""}.
+                Measured, not estimated.
+              </p>
+            )}
+          </Agent>
+        )}
+
+        {model.strategy && !model.creativeStrategy && (
           <Agent id="strategist">
             <p>I generated {model.strategy.angles.length} advertising angles. Choose one if you want a different emphasis. The recommended concept is already selected.</p>
             <div className="grid gap-3">
@@ -301,7 +369,7 @@ export function StudioView({ model }: { model: StudioModel }) {
           </Agent>
         )}
 
-        {model.strategy && selectedAngle && (
+        {model.strategy && selectedAngle && !model.creativeStrategy && (
           <Agent id="director">
             <p>
               I recommend “{selectedAngle.name}.” {model.strategy.selectionReason}
@@ -317,7 +385,15 @@ export function StudioView({ model }: { model: StudioModel }) {
           </Agent>
         )}
 
-        {model.storyboard && (
+        {macMedia && model.projectId && model.creativeStrategy && (
+          <MediaStoryboardPanel
+            projectId={model.projectId}
+            selectedConcept={model.creativeStrategy.selected_concept.name}
+            onRequestStoryboard={onRequestMediaStoryboard}
+          />
+        )}
+
+        {!macMedia && model.storyboard && (
           <Agent id="story">
             <p>
               {model.storyboard.title}. {model.storyboard.duration}s · {model.storyboard.aspectRatio} ·{" "}
@@ -365,7 +441,7 @@ export function StudioView({ model }: { model: StudioModel }) {
           </Agent>
         )}
 
-        {model.storyboard && (
+        {!macMedia && model.storyboard && (
           <Agent id="audio">
             <p>{model.storyboard.narration}</p>
             <div className="flex flex-wrap gap-2">
@@ -388,7 +464,7 @@ export function StudioView({ model }: { model: StudioModel }) {
 
         {model.qa?.creative && <QaBlock creative={model.qa.creative} technical={model.qa} />}
 
-        {!model.demo && model.storyboard && model.status !== "generating" && !model.videoUrl && (
+        {!macMedia && !model.demo && model.storyboard && model.status !== "generating" && !model.videoUrl && (
           <Agent id="video">
             <p>
               Storyboard is ready. A scene still is sent as the opening frame when one exists. This spends credits and is never faked if it fails.
@@ -427,7 +503,7 @@ export function StudioView({ model }: { model: StudioModel }) {
           </Agent>
         )}
 
-        {videoBusy && (
+        {!macMedia && videoBusy && (
           <Agent id="video">
             <p aria-live="polite">
               Thinking<span className="thinking-dots" aria-hidden="true" /> You can leave this page. The job is kept so it will not be submitted twice.
@@ -465,7 +541,7 @@ export function StudioView({ model }: { model: StudioModel }) {
         <div className="rounded-card border border-line bg-mist p-3">
           <div className="mx-auto overflow-hidden rounded-xl">
             {model.videoUrl ? (
-              <video className="reel-frame mx-auto" controls playsInline preload="metadata" poster="/demo/thumbnail.jpg" src={model.videoUrl} />
+              <video ref={outputVideoRef} className="reel-frame mx-auto" controls playsInline preload="metadata" poster={model.demo ? "/demo/thumbnail.jpg" : undefined} src={model.videoUrl} />
             ) : (
               <div className="reel-frame mx-auto flex items-center justify-center px-6 text-center text-sm text-on-navy">
                 The film appears here after a real render finishes.
@@ -473,13 +549,22 @@ export function StudioView({ model }: { model: StudioModel }) {
             )}
           </div>
           {model.videoUrl && (
-            <a
-              href={model.videoUrl}
-              download={model.demo ? "nomadguard-final-ad.mp4" : undefined}
-              className="mt-3 flex items-center justify-center gap-2 rounded-full bg-navy px-4 py-3 text-sm text-on-navy"
-            >
-              <Download className="size-4" /> Download MP4
-            </a>
+            <div className="mt-3 grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                onClick={() => void enterOutputFullscreen()}
+                className="rounded-full border border-line px-3 py-3 text-sm"
+              >
+                Full screen
+              </button>
+              <a
+                href={model.videoUrl}
+                download={model.demo || model.hasVerifiedMedia ? "nomadguard-final-ad.mp4" : undefined}
+                className="flex items-center justify-center gap-2 rounded-full bg-navy px-3 py-3 text-sm text-on-navy"
+              >
+                <Download className="size-4" /> Download MP4
+              </a>
+            </div>
           )}
           <div className="mt-3 flex flex-wrap gap-2">
             {model.strategy && (
@@ -487,7 +572,12 @@ export function StudioView({ model }: { model: StudioModel }) {
                 Strategy JSON
               </button>
             )}
-            {model.storyboard && (
+            {model.creativeStrategy && (
+              <button type="button" className="rounded-full border border-line px-3 py-2 text-xs" onClick={() => downloadJson("creative-strategy.json", model.creativeStrategy)}>
+                Strategy JSON
+              </button>
+            )}
+            {!macMedia && model.storyboard && (
               <button type="button" className="rounded-full border border-line px-3 py-2 text-xs" onClick={() => downloadJson("storyboard.json", model.storyboard)}>
                 Storyboard JSON
               </button>

@@ -82,6 +82,16 @@ html.dark {
   background: var(--color-navy);
 }
 
+.reel-frame:fullscreen,
+.reel-frame:-webkit-full-screen {
+  width: 100vw;
+  height: 100dvh;
+  max-width: 100vw;
+  max-height: 100dvh;
+  object-fit: contain;
+  background: var(--color-navy);
+}
+
 @media (min-width: 768px) {
   .reel-frame {
     width: min(100%, 22rem);

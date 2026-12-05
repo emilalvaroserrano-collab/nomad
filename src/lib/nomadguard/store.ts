@@ -1,6 +1,8 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { deleteProject, firebaseAuth, saveProject } from "@/lib/firebase";
+import type { CreativeStrategy, StrategyMetrics } from "./creative-strategy";
+import type { MediaArtifact, MediaStage, MediaStoryboard } from "./media-storyboard";
 import type { QaReport, Storyboard, Strategy } from "./types";
 
 export type StudioProject = {
@@ -10,7 +12,14 @@ export type StudioProject = {
   duration: number;
   aspectRatio: "9:16" | "16:9" | "1:1";
   strategy: Strategy | null;
+  creativeStrategy?: CreativeStrategy | null;
+  strategyMetrics?: StrategyMetrics | null;
   storyboard: Storyboard | null;
+  mediaStoryboard?: MediaStoryboard;
+  mediaArtifacts?: Partial<Record<MediaStage, MediaArtifact>>;
+  mediaRunId?: string | null;
+  mediaExportRetryId?: string | null;
+  mediaJobIds?: string[];
   status: "planning" | "planned" | "generating" | "ready" | "failed";
   error: string | null;
   videoUrl: string | null;

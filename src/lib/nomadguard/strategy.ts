@@ -1,4 +1,9 @@
-import { strategySchema, storyboardSchema, type StoryboardInput, type StrategyInput } from "./schemas.ts";
+import {
+  strategySchema,
+  storyboardSchema,
+  type StoryboardInput,
+  type StrategyInput,
+} from "./schemas.ts";
 import { readOllamaChatStream } from "./ollama.ts";
 import { CREATIVE_STRATEGY_MODEL } from "./models.ts";
 
@@ -15,7 +20,8 @@ export function extractJson(text: string): unknown {
   } catch {
     const start = body.indexOf("{");
     const end = body.lastIndexOf("}");
-    if (start >= 0 && end > start) return JSON.parse(body.slice(start, end + 1));
+    if (start >= 0 && end > start)
+      return JSON.parse(body.slice(start, end + 1));
     throw new Error("Model response was not valid JSON.");
   }
 }
@@ -271,13 +277,23 @@ OPERATIONAL RULES:
 - Return only actionable, production-ready creative strategy.`;
 
 export function identityLine(board: StoryboardInput): string {
-  const people = board.characterRegistry.map((person) => person.description.trim()).filter(Boolean);
-  return people.join(" ") || "one specific traveler, with the same face, hair, and clothing in every frame";
+  const people = board.characterRegistry
+    .map((person) => person.description.trim())
+    .filter(Boolean);
+  return (
+    people.join(" ") ||
+    "one specific traveler, with the same face, hair, and clothing in every frame"
+  );
 }
 
-export function craftStillPrompt(board: StoryboardInput, scene: StoryboardInput["scenes"][number]): string {
+export function craftStillPrompt(
+  board: StoryboardInput,
+  scene: StoryboardInput["scenes"][number],
+): string {
   if (scene.imagePrompt.startsWith(LOCK)) return scene.imagePrompt;
-  const avoid = scene.negativePrompt.trim() || "readable text, logos, watermarks, costume change, face change";
+  const avoid =
+    scene.negativePrompt.trim() ||
+    "readable text, logos, watermarks, costume change, face change";
   return [
     `${LOCK}. Same person in every scene: ${identityLine(board)}. Face, age, hair, skin tone, and clothing stay identical.`,
     `Photorealistic ${board.aspectRatio} advertising still. ${board.visualStyle}.`,
@@ -290,7 +306,10 @@ export function craftStillPrompt(board: StoryboardInput, scene: StoryboardInput[
 
 export function composeCommercialVideoPrompt(board: StoryboardInput): string {
   const beats = board.scenes
-    .map((scene) => `${scene.start}–${scene.end}s (${scene.purpose}): ${scene.videoPrompt || scene.characterAction}`)
+    .map(
+      (scene) =>
+        `${scene.start}–${scene.end}s (${scene.purpose}): ${scene.videoPrompt || scene.characterAction}`,
+    )
     .join("\n");
   return [
     `Photorealistic ${board.aspectRatio} social advertisement, ${board.duration} seconds, one continuous commercial.`,
@@ -303,33 +322,53 @@ export function composeCommercialVideoPrompt(board: StoryboardInput): string {
 }
 
 export function normalizePlan(raw: unknown): Plan {
-  if (!raw || typeof raw !== "object") throw new Error("Plan payload was empty.");
+  if (!raw || typeof raw !== "object")
+    throw new Error("Plan payload was empty.");
   const record = raw as Record<string, unknown>;
   const storySource = record.storyboard ?? record;
-  const strategySource = record.storyboard ? (record.strategy ?? record) : record.strategy;
+  const strategySource = record.storyboard
+    ? (record.strategy ?? record)
+    : record.strategy;
   if (!strategySource || typeof strategySource !== "object") {
     throw new Error("Strategy block is missing.");
   }
   const strategyParsed = strategySchema.safeParse(strategySource);
   if (!strategyParsed.success) {
-    throw new Error(strategyParsed.error.issues.map((issue) => issue.message).join(" "));
+    throw new Error(
+      strategyParsed.error.issues.map((issue) => issue.message).join(" "),
+    );
   }
-  const storyParsed = storyboardSchema.safeParse(storySource);
+  return {
+    strategy: strategyParsed.data,
+    storyboard: normalizeStoryboard(storySource),
+  };
+}
+
+export function normalizeStoryboard(raw: unknown): StoryboardInput {
+  if (!raw || typeof raw !== "object")
+    throw new Error("Storyboard payload was empty.");
+  const record = raw as Record<string, unknown>;
+  const source = record.storyboard ?? record;
+  const storyParsed = storyboardSchema.safeParse(source);
   if (!storyParsed.success) {
-    throw new Error(storyParsed.error.issues.map((issue) => issue.message).join(" "));
+    throw new Error(
+      storyParsed.error.issues.map((issue) => issue.message).join(" "),
+    );
   }
   const storyboard = storyParsed.data;
   return {
-    strategy: strategyParsed.data,
-    storyboard: {
-      ...storyboard,
-      scenes: storyboard.scenes.map((scene) => ({ ...scene, imagePrompt: craftStillPrompt(storyboard, scene) })),
-    },
+    ...storyboard,
+    scenes: storyboard.scenes.map((scene) => ({
+      ...scene,
+      imagePrompt: craftStillPrompt(storyboard, scene),
+    })),
   };
 }
 
 export function planFailureMessage(error: unknown): string {
-  return error instanceof Error ? error.message : "The plan could not be validated.";
+  return error instanceof Error
+    ? error.message
+    : "The plan could not be validated.";
 }
 
 export type CreativeStrategyBrief = {
@@ -347,7 +386,11 @@ export type CreativeStrategyBrief = {
 
 const OLLAMA_CHAT_URL = "https://ollama.com/api/chat";
 
-async function ollamaChat(apiKey: string, system: string, user: string): Promise<string> {
+async function ollamaChat(
+  apiKey: string,
+  system: string,
+  user: string,
+): Promise<string> {
   const response = await fetch(OLLAMA_CHAT_URL, {
     method: "POST",
     headers: {
@@ -368,12 +411,17 @@ async function ollamaChat(apiKey: string, system: string, user: string): Promise
   });
   if (!response.ok) {
     const text = await response.text().catch(() => "");
-    throw new Error(`Ollama Cloud returned ${response.status} while generating creative strategy.${text ? ` ${text.slice(0, 200)}` : ""}`);
+    throw new Error(
+      `Ollama Cloud returned ${response.status} while generating creative strategy.${text ? ` ${text.slice(0, 200)}` : ""}`,
+    );
   }
   return readOllamaChatStream(response);
 }
 
-export async function runCreativeStrategyBrief(apiKey: string, brief: CreativeStrategyBrief): Promise<CreativeStrategyOutput> {
+export async function runCreativeStrategyBrief(
+  apiKey: string,
+  brief: CreativeStrategyBrief,
+): Promise<CreativeStrategyOutput> {
   const briefJson = JSON.stringify(
     {
       brand: brief.brand,
@@ -409,7 +457,11 @@ export async function runCreativeStrategyBrief(apiKey: string, brief: CreativeSt
     2,
   );
 
-  const text = await ollamaChat(apiKey, CREATIVE_STRATEGY_SYSTEM_PROMPT, briefJson);
+  const text = await ollamaChat(
+    apiKey,
+    CREATIVE_STRATEGY_SYSTEM_PROMPT,
+    briefJson,
+  );
   const raw = extractJson(text);
   const output = raw as CreativeStrategyOutput;
   if (!output?.status || output.status !== "completed") {
@@ -418,10 +470,18 @@ export async function runCreativeStrategyBrief(apiKey: string, brief: CreativeSt
   if (!output.angles || output.angles.length !== 3) {
     throw new Error("Creative strategy must generate exactly 3 angles.");
   }
-  if (!output.selected_concept?.angle_id || !output.angles.some((a: any) => a.id === output.selected_concept?.angle_id)) {
-    throw new Error("Selected concept must reference one of the 3 generated angles.");
+  if (
+    !output.selected_concept?.angle_id ||
+    !output.angles.some((a: any) => a.id === output.selected_concept?.angle_id)
+  ) {
+    throw new Error(
+      "Selected concept must reference one of the 3 generated angles.",
+    );
   }
-  if (!output.production_handoff?.next_agent || output.production_handoff.next_agent !== "STORYBOARD_AGENT") {
+  if (
+    !output.production_handoff?.next_agent ||
+    output.production_handoff.next_agent !== "STORYBOARD_AGENT"
+  ) {
     throw new Error("Production handoff must forward to STORYBOARD_AGENT.");
   }
   return output;

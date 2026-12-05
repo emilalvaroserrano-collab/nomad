@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { Shell } from "@/components/shell";
 import { saveImage, uploadGeneratedImage, watchImages, type SavedImage } from "@/lib/firebase";
 import { generateStill } from "@/lib/nomadguard/api";
+import { IMAGE_MODEL } from "@/lib/nomadguard/media-storyboard";
 import { useAccount } from "@/lib/nomadguard/session";
 
 export const Route = createFileRoute("/images")({ component: ImagesPage });
@@ -62,14 +63,17 @@ function ImagesPage() {
     }
     setBusy(true);
     setError(null);
-    const result = await generateStill({ data: { prompt: text, aspectRatio: aspect } });
+    const result = await generateStill({ data: { prompt: text, aspectRatio: aspect } }).catch((cause: unknown) => ({
+      ok: false as const,
+      error: cause instanceof Error ? cause.message : "The Mac image request failed.",
+    }));
     if (!result.ok) {
       setBusy(false);
       setError(result.error);
       return;
     }
     const shot: Shot = {
-      id: crypto.randomUUID(),
+      id: result.jobId,
       prompt: text,
       url: result.url,
       aspectRatio: aspect,
@@ -104,7 +108,7 @@ function ImagesPage() {
       <main className="mx-auto flex max-w-3xl flex-col px-4 py-6 sm:py-10">
         <h1 className="mt-2 text-3xl text-ink sm:text-4xl">Image</h1>
         <p className="mt-2 max-w-xl text-sm text-muted sm:text-base">
-          Generate a still on its own. Signed-in images are saved to your Firebase account.
+          Generate a still on the Mac with {IMAGE_MODEL}. Signed-in images are saved to your Firebase account.
         </p>
 
         <form

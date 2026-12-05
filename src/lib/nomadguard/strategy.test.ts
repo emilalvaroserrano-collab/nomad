@@ -1,11 +1,26 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { composeCommercialVideoPrompt, extractJson, normalizePlan } from "./strategy.ts";
+import {
+  composeCommercialVideoPrompt,
+  extractJson,
+  normalizePlan,
+  normalizeStoryboard,
+} from "./strategy.ts";
 import { readOllamaChatStream } from "./ollama.ts";
 
-const demoStrategy = JSON.parse(readFileSync(new URL("../../../public/demo/strategy.json", import.meta.url), "utf8"));
-const demoStory = JSON.parse(readFileSync(new URL("../../../public/demo/storyboard.json", import.meta.url), "utf8"));
+const demoStrategy = JSON.parse(
+  readFileSync(
+    new URL("../../../public/demo/strategy.json", import.meta.url),
+    "utf8",
+  ),
+);
+const demoStory = JSON.parse(
+  readFileSync(
+    new URL("../../../public/demo/storyboard.json", import.meta.url),
+    "utf8",
+  ),
+);
 
 test("Ollama Cloud stream reader joins content across split NDJSON chunks", async () => {
   const encoder = new TextEncoder();
@@ -14,27 +29,44 @@ test("Ollama Cloud stream reader joins content across split NDJSON chunks", asyn
     JSON.stringify({ message: { content: '"completed"}' }, done: true }),
   ].join("\n");
   const split = 37;
-  const response = new Response(new ReadableStream({
-    start(controller) {
-      controller.enqueue(encoder.encode(streamText.slice(0, split)));
-      controller.enqueue(encoder.encode(streamText.slice(split)));
-      controller.close();
-    },
-  }));
+  const response = new Response(
+    new ReadableStream({
+      start(controller) {
+        controller.enqueue(encoder.encode(streamText.slice(0, split)));
+        controller.enqueue(encoder.encode(streamText.slice(split)));
+        controller.close();
+      },
+    }),
+  );
   assert.equal(await readOllamaChatStream(response), '{"status":"completed"}');
 });
 
 test("the produced plan has three angles, a selected concept, and a 12 second storyboard", () => {
   const plan = normalizePlan({ ...demoStrategy, storyboard: demoStory });
   assert.ok(plan.strategy.angles.length >= 3);
-  assert.ok(plan.strategy.angles.some((angle) => angle.id === plan.strategy.selectedAngleId));
-  const sum = plan.storyboard.scenes.reduce((total, scene) => total + scene.duration, 0);
+  assert.ok(
+    plan.strategy.angles.some(
+      (angle) => angle.id === plan.strategy.selectedAngleId,
+    ),
+  );
+  const sum = plan.storyboard.scenes.reduce(
+    (total, scene) => total + scene.duration,
+    0,
+  );
   assert.equal(sum, plan.storyboard.duration);
+});
+
+test("standalone storyboard normalization validates timing and adds the identity lock to still prompts", () => {
+  const storyboard = normalizeStoryboard(demoStory);
+  assert.equal(storyboard.scenes.length, demoStory.scenes.length);
+  assert.match(storyboard.scenes[0]?.imagePrompt ?? "", /IDENTITY LOCK/);
+  assert.throws(() => normalizeStoryboard({ ...demoStory, scenes: [] }));
 });
 
 test("malformed model text is repaired when it is fenced JSON", () => {
   const payload = { ...demoStrategy, storyboard: demoStory };
-  const wrapped = "Here is the plan:\n```json\n" + JSON.stringify(payload) + "\n```";
+  const wrapped =
+    "Here is the plan:\n```json\n" + JSON.stringify(payload) + "\n```";
   const plan = normalizePlan(extractJson(wrapped));
   assert.equal(plan.strategy.selectedAngleId, demoStrategy.selectedAngleId);
 });
@@ -42,7 +74,13 @@ test("malformed model text is repaired when it is fenced JSON", () => {
 test("a plan with the wrong duration total is rejected", () => {
   const broken = {
     ...demoStrategy,
-    storyboard: { ...demoStory, scenes: demoStory.scenes.map((scene: { duration: number }) => ({ ...scene, duration: 1 })) },
+    storyboard: {
+      ...demoStory,
+      scenes: demoStory.scenes.map((scene: { duration: number }) => ({
+        ...scene,
+        duration: 1,
+      })),
+    },
   };
   assert.throws(() => normalizePlan(broken), /duration/i);
 });
@@ -53,8 +91,14 @@ test("every still prompt keeps the same character, and the lock is not repeated"
     assert.match(scene.imagePrompt, /IDENTITY LOCK/);
     assert.match(scene.imagePrompt, /low bun/);
   }
-  const again = normalizePlan({ ...plan.strategy, storyboard: plan.storyboard });
-  assert.equal(again.storyboard.scenes[0]?.imagePrompt, plan.storyboard.scenes[0]?.imagePrompt);
+  const again = normalizePlan({
+    ...plan.strategy,
+    storyboard: plan.storyboard,
+  });
+  assert.equal(
+    again.storyboard.scenes[0]?.imagePrompt,
+    plan.storyboard.scenes[0]?.imagePrompt,
+  );
   const video = composeCommercialVideoPrompt(plan.storyboard);
   assert.match(video, /IDENTITY LOCK/);
   assert.match(video, /sand wool coat/);

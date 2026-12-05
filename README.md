@@ -20,7 +20,7 @@ npm run dev
 Open the URL printed by Vite. The demo project lives at `/studio/demo-nomadguard`; the brief editor is `/`.
 
 ```bash
-npm test          # 73 tests: strategy, jobs, provider adapters, media QA
+npm test          # strategy, jobs, provider adapters, media QA
 npm run typecheck
 npm run build
 ```
@@ -96,6 +96,22 @@ The interface is intentionally small. Adding another provider means one adapter 
 
 Provider errors carry `status`, `code`, and `retryable`, so the job layer can distinguish "fix your key" from "try once more".
 
+### Creative Strategy gateway (opencode-cli-dev)
+
+New projects run Part 1 through the remote `opencode-cli-dev` gateway instead of a direct text-provider call:
+
+```text
+Brief → free model catalog → session → SSE (/api/event) → streamed text
+      → 3 angle cards → selected concept → validated strategy
+```
+
+- `src/lib/nomadguard/providers/opencode.ts` is the authenticated client (Basic auth from `OPENCODE_*` env), the SSE parser, free-model discovery, cooldown tracking, and free-model failover. Credentials stay on the server.
+- `src/routes/api/strategy.ts` streams NDJSON events to the browser; `src/components/strategy-stream.tsx` renders them progressively.
+- The catalog comes from `GET /api/model` and is cached for `AI_MODEL_CACHE_TTL_SECONDS` (300 s by default). A model is eligible only when every pricing tier has zero input and output cost; auto-routers that could reach paid models are excluded.
+- The agent is `nomadguard-strategy`; its system prompt is installed on the gateway, so the app sends only the brief.
+
+Configure it with the variables documented in `sample.env` (`OPENCODE_SERVER_PASSWORD` comes from the deployment secret store).
+
 ---
 
 ## Job lifecycle and reliability
@@ -170,11 +186,12 @@ The QA is deliberately lightweight and honest about scope: temporal consistency 
 
 ## Tests
 
-`npm test` runs 73 tests. The four challenge-focused files are:
+`npm test` runs the app test suite; the exact file list is in `package.json`. The challenge-focused files are:
 
 | Test | What it protects |
 | --- | --- |
 | `src/lib/nomadguard/providers/providers.test.ts` | Provider contract: quota fallback, auth fail-fast, status normalization, incomplete/failed result gating, per-model parameter envelopes |
+| `src/lib/nomadguard/providers/opencode.test.ts` | OpenCode SSE chunking, free-model filtering, auto-model order, credential redaction, incremental angle extraction, strategy schema |
 | `src/lib/nomadguard/jobs.test.ts` | Legal state transitions, persisted provider job id, retry policy for auth vs transient errors |
 | `src/lib/nomadguard/qa.test.ts` | Real ffmpeg-generated portrait/landscape/short/corrupt files, plus the checked-in final MP4 |
 | `src/lib/nomadguard/strategy.test.ts` | Three angles, selected concept, 12 s storyboard, fenced-JSON repair, duration validation, character-lock prompt consistency |
