@@ -1,35 +1,26 @@
 {
   "compilerOptions": {
     "target": "ES2022",
-    "lib": [
-      "ES2022",
-      "DOM",
-      "DOM.Iterable"
-    ],
-    "module": "ESNext",
-    "moduleResolution": "bundler",
-    "jsx": "react-jsx",
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "lib": ["ES2022"],
+    "outDir": "./backend/dist",
+    "rootDir": "./backend/src",
     "strict": true,
-    "isolatedModules": true,
+    "esModuleInterop": true,
     "skipLibCheck": true,
-    // `src/lib/db.ts` imports scripts/migration-plan.mjs; checkJs types the
-    // implementation itself instead of a hand-written declaration beside it.
-    "allowJs": true,
-    "checkJs": true,
-    "noEmit": true,
-    "types": [
-      "vite/client",
-      "node"
-    ],
+    "forceConsistentCasingInFileNames": true,
+    "resolveJsonModule": true,
+    "declaration": true,
+    "declarationMap": true,
+    "sourceMap": true,
+    "baseUrl": "./backend/src",
     "paths": {
-      "@/*": [
-        "./src/*"
-      ]
+      "@/*": ["./*"]
     },
-    "allowImportingTsExtensions": true
+    "types": ["node", "vitest/globals"],
+    "verbatimModuleSyntax": true
   },
-  "include": [
-    "src",
-    "server"
-  ]
+  "include": ["backend/src/**/*"],
+  "exclude": ["node_modules", "dist", "frontend"]
 }

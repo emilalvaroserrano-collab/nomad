@@ -1,0 +1,39 @@
+{
+  "name": "NomadGen Studio",
+  "short_name": "NomadGen",
+  "description": "Seven-Agent Creative Studio for AI-powered advertisement generation",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0a1019",
+  "theme_color": "#51d8c5",
+  "orientation": "portrait-primary",
+  "scope": "/",
+  "icons": [
+    {
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%9A%80%3C/text%3E%3C/svg%3E",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ],
+  "categories": ["productivity", "developer-tools", "design"],
+  "screenshots": [],
+  "shortcuts": [
+    {
+      "name": "Open Gallery",
+      "short_name": "Gallery",
+      "description": "View completed advertisements",
+      "url": "/gallery/",
+      "icons": [{ "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%93%85%3C/text%3E%3C/svg%3E" }]
+    },
+    {
+      "name": "New Project",
+      "short_name": "New Project",
+      "description": "Start a new advertisement project",
+      "url": "/?new=1",
+      "icons": [{ "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%E2%9C%A8%3C/text%3E%3C/svg%3E" }]
+    }
+  ],
+  "prefer_related_applications": false,
+  "related_applications": []
+}
