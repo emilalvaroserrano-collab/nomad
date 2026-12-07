@@ -1,0 +1,42 @@
+name: NomadGen candidate build
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  archive:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Validate source and build public archive
+        run: |
+          node --version
+          node --check scripts/build-vercel.mjs
+          npm install --ignore-scripts --no-audit --no-fund
+          npm test
+          node --check studio.js
+          node --check cloud.js
+          node --check api/provider.js
+          python3 -m py_compile server.py provider_gateway.py
+          node scripts/build-vercel.mjs
+          node --check dist/studio.js
+          node --check dist/cloud.js
+      - name: Validate build boundaries
+        run: |
+          test -f dist/index.html
+          test -f dist/examples/demo-manifest.json
+          test -f dist/knowledge/ads-creatives.md
+          test -f dist/firebase-status.json
+          test -f dist/vendor/ffmpeg/ffmpeg.js
+          test -f dist/vendor/core/ffmpeg-core.wasm
+          test ! -d dist/api
+          test ! -e dist/server.py
+          test ! -e dist/provider_gateway.py
+          test "$(find dist/examples -name '*.mp4' | wc -l)" -eq 10
+          test "$(find dist/examples -name '*.jpg' | wc -l)" -eq 8

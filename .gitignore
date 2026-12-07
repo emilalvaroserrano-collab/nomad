@@ -1,6 +1,8 @@
-backend/dist
-node_modules
+dist/
 __pycache__/
+*.pyc
 .DS_Store
 .env
-.vscode/
+.env.*
+!.env.example
+.vercel/
