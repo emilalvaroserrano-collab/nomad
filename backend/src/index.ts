@@ -34,7 +34,7 @@ app.use((req: Request, res: Response, next: NextFunction) => {
   res.on('finish', () => {
     console.log(`${req.method} ${req.path} ${res.statusCode} ${Date.now() - start}ms`);
   });
-  next(next);
+  next();
 });
 
 // Health check
