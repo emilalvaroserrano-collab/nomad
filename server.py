@@ -4,7 +4,6 @@ from pathlib import Path
 import subprocess, tempfile, shutil, textwrap
 # Hosted model aliases map to the original services. Credentials are never bundled.
 ROOT=Path(__file__).resolve().parent
-FRONTEND=ROOT/'frontend'
 import ast, mimetypes, provider_gateway as providers
 CONF={'oc':os.environ.get('OPENCODE_BASE_URL', 'https://35-254-154-83.sslip.io'), 'media':os.environ.get('MEDIA_API_BASE_URL', 'http://127.0.0.1:7865'), 'username':os.environ.get('OPENCODE_SERVER_USERNAME',''), 'pw':'', 'token':''}
 # Optional explicit migration from the user's existing local HTML. Parse literals only; never execute embedded code.
@@ -24,7 +23,7 @@ ORIGIN = f'http://{HOST}:{PORT}'
 class NoRedirect(urllib.request.HTTPRedirectHandler):
     def redirect_request(self,*args,**kwargs): return None
 opener=urllib.request.build_opener(urllib.request.ProxyHandler({}),NoRedirect())
-page=(FRONTEND/'index.html').read_bytes()
+page=(ROOT/'index.html').read_bytes()
 secrets=[CONF['pw'],CONF['token'],base64.b64encode((CONF['username']+':'+CONF['pw']).encode()).decode()]
 def scrub(s):
     for secret in secrets:
@@ -252,32 +251,11 @@ class Handler(http.server.BaseHTTPRequestHandler):
         if parts.scheme or parts.netloc or '..' in urllib.parse.unquote(parts.path).split('/'):return self.fail(400,'Invalid route')
         # Public local UI routes accept ordinary browser navigation and query parameters.
         # Authenticated upstream proxy routes still require same-origin custom headers.
-        if self.command=='GET' and parts.path in ('/','/index.html'):return self.send_bytes(200,page,'text/html; charset=utf-8')
-        if self.command=='GET' and parts.path in ('/gallery','/gallery/'):
-            gallery_page=(FRONTEND/'gallery'/'index.html').read_bytes()
-            return self.send_bytes(200,gallery_page,'text/html; charset=utf-8')
+        if self.command=='GET' and parts.path in ('/','/index.html','/gallery','/gallery/'):return self.send_bytes(200,page,'text/html; charset=utf-8')
         if self.command=='GET' and parts.path=='/favicon.ico':return self.send_bytes(204,b'','image/x-icon')
         # Only allow explicitly packaged public demo files and client assets.
-        static_routes={
-            '/studio.js': FRONTEND/'js'/'studio.js',
-            '/js/studio.js': FRONTEND/'js'/'studio.js',
-            '/js/firebase.js': FRONTEND/'js'/'firebase.js',
-            '/js/providers.js': FRONTEND/'js'/'providers.js',
-            '/js/orchestration.js': FRONTEND/'js'/'orchestration.js',
-            '/css/styles.css': FRONTEND/'css'/'styles.css',
-            '/manifest.json': FRONTEND/'manifest.json',
-            '/sw.js': FRONTEND/'sw.js',
-            '/examples/demo-manifest.json': ROOT/'examples'/'demo-manifest.json',
-        }
-        # Add example media files
-        for ex in ('future','nomad'):
-            for n in range(1,5):
-                static_routes[f'/examples/{ex}/clip-{n}.mp4']=ROOT/f'examples/{ex}/clip-{n}.mp4'
-                static_routes[f'/examples/{ex}/ref-{n}.jpg']=ROOT/f'examples/{ex}/ref-{n}.jpg'
-            static_routes[f'/examples/{ex}/original.mp4']=ROOT/f'examples/{ex}/original.mp4'
-
-        if self.command=='GET' and parts.path in static_routes:
-            target=static_routes[parts.path]
+        if self.command=='GET' and (parts.path in ('/studio.js','/examples/demo-manifest.json') or re.fullmatch(r'/examples/(?:future|nomad)/(?:original\.mp4|clip-[1-4]\.mp4|ref-[1-4]\.jpg)',parts.path)):
+            target=ROOT/parts.path.lstrip('/')
             if not target.is_file():return self.fail(404,'Asset not found')
             size=target.stat().st_size; start=0; end=size-1; code=200
             r=self.headers.get('Range')

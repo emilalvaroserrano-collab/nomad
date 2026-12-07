@@ -1,206 +1,71 @@
-# NomadGen Studio
+# NomadGen Studio — AI Creative Operator
 
-Seven-Agent Creative Studio for AI-powered advertisement generation.
+Senior AI Engineer Challenge · Technical submission · Emil Alvaro Serrano Danguilan
 
-## Overview
+## Start here
 
-NomadGen Studio is a creative production workspace that orchestrates seven specialist AI agents to produce professional-quality video advertisements. The system handles the complete creative pipeline from audience analysis through final production.
+**[Read my technical implementation report — Knowledge.md](Knowledge.md)**
 
-### Seven Agents
+[Live application](https://nomad-iota-one.vercel.app/) · [Advertisement gallery](https://nomad-iota-one.vercel.app/gallery) · [Live model settings](https://nomad-iota-one.vercel.app/settings)
 
-1. **Audience Intelligence** - Analyzes target audience, friction points, and emotional motivations
-2. **Creative Strategy** - Develops three distinct creative angles and selects the best
-3. **Creative Director** - Storyboards the commercial with shot plans, dialogue, and timing
-4. **Generative Media Engineer** - Converts storyboards into image/video generation prompts
-5. **Audio & SFX Director** - Designs audio cues, dialogue timing, and sound effects
-6. **Creative QA** - Reviews output for realism, consistency, and brand clarity
-7. **Final Production Manager** - Assembles final deliverable and coordinates release
+The links above are the intended production deployment. Until the candidate is promoted, use the repository MP4s and local workspace below.
+
+## Watch the actual advertisements
+
+No API keys are required to review the original video files.
+
+| Advertisement | Original video (MP4) | Full creative pipeline |
+| --- | --- | --- |
+| You Can't Predict the Future | [Watch / download](examples/future/original.mp4) | [Open demo](https://nomad-iota-one.vercel.app/studio/demo?project=future) |
+| Too Mad, So Mad, Nomad | [Watch / download](examples/nomad/original.mp4) | [Open demo](https://nomad-iota-one.vercel.app/studio/demo?project=nomad) |
+
+Both demos are nominally 20 seconds (originals 20.139 s and 19.776 s). These extended examples exceed the challenge's 10–15-second limit; a compliant final cut remains outstanding. Their original media is preserved.
 
 ## Architecture
 
-```
-nomad/
-├── frontend/                 # Static PWA frontend
-│   ├── index.html           # Main studio application
-│   ├── css/styles.css       # All styles
-│   ├── js/
-│   │   ├── studio.js        # Main UI logic (gallery, settings)
-│   │   ├── firebase.js      # Firebase Auth & Storage
-│   │   ├── providers.js     # Provider registry & management
-│   │   └── orchestration.js # Core seven-agent orchestration
-│   ├── gallery/
-│   │   └── index.html       # Public gallery page
-│   ├── manifest.json        # PWA manifest
-│   └── sw.js                # Service Worker
-├── backend/                  # Node.js + TypeScript API
-│   └── src/
-│       └── index.ts         # Express server
-├── examples/                 # Gallery assets
-│   ├── demo-manifest.json   # Gallery metadata
-│   ├── future/              # "You Can't Predict the Future" assets
-│   └── nomad/               # "Too Mad, So Mad, Nomad" assets
-├── knoledge-base/           # Agent knowledge files
-├── package.json
-├── tsconfig.json
-├── vercel.json
-└── README.md
-```
+Marketing brief → Audience Intelligence → Creative Strategy (3–5 angles and selection) → Creative Director → Generative Media Engineer → Image/video adapters → Audio & SFX → Technical and Creative QA → Final Production Manager → MP4.
 
-## Features
+The studio supports editable briefs for arbitrary brands, provider-specific media prompts, an inspectable seven-agent workflow, local checkpoints, asynchronous provider job IDs, FFmpeg-based processing and vision-assisted review.
 
-- **Seven-Agent Pipeline**: Complete creative workflow from brief to final video
-- **Modular Frontend**: Clean separation of HTML, CSS, and Vanilla JavaScript modules
-- **PWA Support**: Installable, offline-capable with service worker caching
-- **Firebase Integration**: Anonymous auth + Storage for generated media persistence
-- **Provider Registry**: Extensible AI provider system (OpenAI, Claude, Gemini, Grok, Veo, Kling, Seedance, Hailuo, Wan, Luma, Cartesia)
-- **Gallery**: Public gallery with completed NomadGuard advertisements
-- **Local Bridge**: Python server for FFmpeg media processing and provider proxies
+## Run locally
 
-## Live URLs
-
-- **Application**: https://nomad-iota-one.vercel.app/
-- **Gallery**: https://nomad-iota-one.vercel.app/gallery
-- **Repository**: https://github.com/emilalvaroserrano-collab/nomad
-
-## Gallery Videos
-
-Both completed advertisements are served from Firebase Storage:
-
-1. **"You Can't Predict the Future"** (20.14s)
-   - `gs://beatrice-os.firebasestorage.app/videos/gallerry/nomad-1.mp4`
-   - Firebase URL: `https://firebasestorage.googleapis.com/v0/b/beatrice-os.firebasestorage.app/o/videos%2Fgallerry%2Fnomad-1.mp4?alt=media&token=2ade8fbe-af2a-478c-b4b7-5e103869e56c`
-
-2. **"Too Mad, So Mad, Nomad"** (19.78s)
-   - `gs://beatrice-os.firebasestorage.app/videos/gallerry/nomad-2.mp4`
-   - Firebase URL: `https://firebasestorage.googleapis.com/v0/b/beatrice-os.firebasestorage.app/o/videos%2Fgallerry%2Fnomad-2.mp4?alt=media&token=cddc8cfc-8d0c-4889-b198-0d2c389dabd5`
-
-## Development
-
-### Prerequisites
-
-- Node.js 20+
-- Python 3.10+ (for local bridge)
-- FFmpeg & FFprobe
-- gcloud CLI (for Firebase Storage)
-
-### Quick Start
+Python 3.10+ for the local bridge; install FFmpeg/FFprobe for live media processing. Node.js 20+ for the public build and automated tests.
 
 ```bash
-# Install dependencies
-npm install
-
-# Start development servers (frontend + backend)
-npm run dev
-
-# Or start individually:
-# Frontend: npx serve frontend -l 8080
-# Backend: npx tsx watch backend/src/index.ts
-```
-
-### Local Bridge (Required for Generation)
-
-The Python local bridge handles FFmpeg media processing and provider proxies:
-
-```bash
-# From project root
-NOMADGEN_HOSTED_CONFIG=/path/to/hosted-config.html \
+git clone https://github.com/emilalvaroserrano-collab/nomad.git
+cd nomad
 python3 server.py knoledge-base/index.html
 ```
 
-This starts the bridge at `http://127.0.0.1:8080` which the frontend connects to.
+Before promotion, clone [nomad-static](https://github.com/emilalvaroserrano-collab/nomad-static) instead. Open http://127.0.0.1:8080. For a different port use `NOMADGEN_PORT=8081 python3 server.py knoledge-base/index.html`. The local bridge binds to loopback and its hosted aliases need separately configured credentials.
 
-### Build & Type Check
+## Build and verify the Vercel edition
 
 ```bash
-# TypeScript validation
-npm run typecheck
-
-# Build backend
-npm run build:backend
-
-# Full build
+npm install --ignore-scripts --no-audit --no-fund
+npm test
 npm run build
 ```
 
-### Deploy to Vercel
+Vercel uses the checked-in configuration, publishes `dist/` and serves the stateless `/api/provider` gateway. A static-only preview does not execute that gateway. GitHub Actions validates the candidate build and archive assets.
 
-```bash
-# Deploy to production
-npm run vercel:deploy
-```
+## Generate a new advertisement
 
-Or connect the repository to Vercel for automatic deployments.
+1. Open Settings and connect your own provider credentials. Choose text models for the seven agents, compatible image/video models and vision-capable models for QA and the production manager.
+2. Clear the archive and enter your own marketing brief. Select duration (10–20 seconds, default 15), resolution (default 1080 × 1920) and appropriate models.
+3. Generate, inspect the strategy, storyboard, prompts, clips and QA, then review playback and download the MP4.
 
-## Project Structure Details
+Supported Vercel adapter routes: OpenAI, Claude, Gemini, OpenRouter and Grok text; supported Nano Banana/Grok Imagine images; supported Omni/Grok Imagine, Higgsfield Seedance 2.0, HeyGen Video 1 and Kling 3.0 video. Higgsfield accepts KEY_ID:KEY_SECRET; Kling expects a bearer API key. Actual account entitlements and live generation are not verified. The local Python bridge retains its original provider set.
 
-### Frontend Modules
+The public app keeps BYOK credentials in tab memory and sends them per request; reconnect after reload. Model preferences persist separately. IndexedDB checkpoints and optional user-scoped Firebase Storage provide lightweight persistence.
 
-| Module | Purpose |
-|--------|---------|
-| `studio.js` | Main UI controller: gallery, settings, project management |
-| `firebase.js` | Firebase Auth (anonymous) + Storage upload/persistence |
-| `providers.js` | Provider registry, model catalogs, API key management |
-| `orchestration.js` | Core seven-agent pipeline logic, session management |
+## Documentation and validation
 
-### Backend API Endpoints
+- [Knowledge.md — my complete implementation report](Knowledge.md)
+- [Runtime creative knowledge base](knoledge-base/knowledge/ads-creatives.md)
+- [Creative team walkthroughs](examples/CREATIVE-TEAM-SCRIPT.md) · [Production prompts](examples/PROMPTS.md)
+- [Demo manifest](examples/demo-manifest.json) · [Automated tests](tests/provider.test.js)
+- [Verified candidate CI build](https://github.com/emilalvaroserrano-collab/nomad-static/actions/runs/47742746401)
 
-| Endpoint | Description |
-|----------|-------------|
-| `GET /api/health` | Health check |
-| `GET /api/providers/registry` | Extensible provider registry |
-| `GET /api/providers/state` | Connected provider status |
-| `GET /api/firebase/status` | Firebase web config |
-| `POST /api/firebase/upload` | Upload to Firebase Storage (proxied) |
-| `GET /api/model` | Model catalog (proxied) |
-| `GET /api/v1/models` | Media models (proxied) |
-| `POST /api/local/*` | Media processing (proxied) |
+The candidate has eleven mocked provider and archive tests and a successful build. Major trade-offs: client-side processing, no durable hosted job queue, account-dependent video quality, no verified paid inference or Firebase persistence. Full playback, a duration-compliant final ad, a separate AI_USAGE.md and actual development-time disclosure remain to be completed. The detailed report explains technical decisions and what I would improve with another day.
 
-### Python Local Bridge Routes
-
-| Route | Purpose |
-|-------|---------|
-| `/oc/*` | OpenCode proxy (text generation) |
-| `/media/*` | Media generation proxy |
-| `/local/*` | FFmpeg processing (compose, QA, normalize) |
-| `/firebase/*` | Firebase Storage upload/status |
-| `/providers/*` | Cloud provider management |
-
-## Configuration
-
-### Environment Variables
-
-```bash
-# Python Bridge
-NOMADGEN_PORT=8080
-OPENCODE_BASE_URL=https://your-opencode-instance
-OPENCODE_SERVER_USERNAME=username
-OPENCODE_SERVER_PASSWORD=password
-MEDIA_API_BASE_URL=http://localhost:7865
-MEDIA_API_TOKEN=token
-NOMADGEN_HOSTED_CONFIG=/path/to/config.html
-
-# Firebase (optional overrides)
-NOMADGEN_FIREBASE_BUCKET=beatrice-os.firebasestorage.app
-NOMADGEN_FIREBASE_PREFIX=studio
-NOMADGEN_FIREBASE_ACCESS_TOKEN=token
-
-# Cloud Providers (optional)
-OPENAI_API_KEY=sk-...
-ANTHROPIC_API_KEY=sk-ant-...
-GEMINI_API_KEY=...
-```
-
-## Acceptance Criteria
-
-- ✅ Existing Seven Agents UI preserved
-- ✅ HTML, CSS, and JavaScript properly separated into modules
-- ✅ PWA manifest and service worker functional
-- ✅ Both completed advertisements playable through public gallery
-- ✅ Firebase integration operational (Auth + Storage)
-- ✅ Existing production URLs preserved
-- ✅ TypeScript validation passes
-- ✅ No regression in previously implemented features
-
-## License
-
-MIT License - see LICENSE file for details.

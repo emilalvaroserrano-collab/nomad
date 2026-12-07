@@ -13,7 +13,7 @@
     "clips": [
       {
         "time": "0.000–7.467s",
-        "start": 0.0,
+        "start": 0,
         "end": 7.466666666666667,
         "duration": 7.466666666666667,
         "ref": "Aircraft takeoff at sunset",
@@ -80,9 +80,20 @@
     ],
     "originalBrief": "NomadGuard — fictional travel-protection service for frequent travelers aged 25–40. Flight delays, cancellations and travel disruptions create uncertainty, stress and unexpected financial loss. Core message: Travel with confidence knowing that you are protected when things go wrong. Modern, premium, trustworthy, confident, visually polished. Paid social: TikTok, Instagram Reels and Facebook Reels. Create an original, memorable ad with subtle humor where appropriate. Do not invent coverage, pricing, claims procedures, guarantees or product features.",
     "demoModel": {
-      "image": "Nano Banana",
-      "video": "Google Flow · Omni 1.2 (user-specified example)",
-      "text": "OpenAI / Claude / Gemini or HostedModel-AI · reference configuration; historical text provider not verified"
+      "image": "Nano Banana 2.1",
+      "video": "Omni 1.2",
+      "platform": "Google Flow",
+      "text": "OpenAI 6.0 Sol (agents 1–5) · Gemini 3.1 Pro with Vision (agents 6–7)",
+      "agents": {
+        "audience": "OpenAI 6.0 Sol",
+        "strategy": "OpenAI 6.0 Sol",
+        "director": "OpenAI 6.0 Sol",
+        "media": "OpenAI 6.0 Sol",
+        "audio": "OpenAI 6.0 Sol",
+        "qa": "Gemini 3.1 Pro with Vision",
+        "manager": "Gemini 3.1 Pro with Vision"
+      },
+      "provenance": "Reported demo configuration; historical inference logs not independently verified."
     },
     "meeting": [
       {
@@ -127,7 +138,8 @@
         "dialogue": "We've reached delivery. Four source excerpts illustrate the production sequence, and the original twenty-second commercial is the expected final output. The reconstruction demonstrates the audience insight, concept, storyboard, reference image, video prompts and sound direction. I'm presenting the original file unchanged for final human review, with no fresh generation charges. That's the quality target for future live production.",
         "prompt": "ROLE: Final Production Manager\n\nPRODUCT BRIEF:\nNomadGuard — fictional travel-protection service for frequent travelers aged 25–40. Flight delays, cancellations and travel disruptions create uncertainty, stress and unexpected financial loss. Core message: Travel with confidence knowing that you are protected when things go wrong. Modern, premium, trustworthy, confident, visually polished. Paid social: TikTok, Instagram Reels and Facebook Reels. Create an original, memorable ad with subtle humor where appropriate. Do not invent coverage, pricing, claims procedures, guarantees or product features.\n\nCREATIVE TASK:\nSummarize delivery assets and the intended marketing outcome. Check duration, aspect ratio, copy, media completeness and whether full playback and sound review are required. Do not claim historical API execution or automatic approval without logs.\n\nCONSTRAINTS: Realistic professional live-action advertising. No generic AI-looking footage, invented product coverage, pricing, unsupported guarantees or false performance claims. Use the previous specialist’s approved handoff; return an actionable explanation and structured production deliverables.\n\nHANDOFF TO: Final delivery"
       }
-    ]
+    ],
+    "targetDuration": 20
   },
   {
     "id": "nomad",
@@ -143,7 +155,7 @@
     "clips": [
       {
         "time": "0.000–5.067s",
-        "start": 0.0,
+        "start": 0,
         "end": 5.066666666666666,
         "duration": 5.066666666666666,
         "ref": "Mother and infant at counter",
@@ -153,7 +165,7 @@
       {
         "time": "5.067–10.000s",
         "start": 5.066666666666666,
-        "end": 10.0,
+        "end": 10,
         "duration": 4.933333333333334,
         "ref": "Elderly passenger and airline staff",
         "imagePrompt": "Create ONE photorealistic vertical 9:16 reference still for a premium live-action commercial, composition suitable for 1080 × 1920 delivery. Use physically plausible lighting, realistic optics, natural skin and fabric texture where visible, believable anatomy and human proportions. If an input reference is attached, match its framing, identities, wardrobe, environment, lighting and color grade as closely as possible; do not replace the actors or redesign the location. This is a single photographic frame, not a collage, storyboard, or video. No watermark, captions, unintended text, AI gloss, oversharpening or exaggerated HDR. Preserve only the fictional signage specifically requested.\n\nSCENE REFERENCE — Elderly passenger and airline staff\nOver-the-shoulder medium-wide shot from behind an elderly male passenger with short gray hair, eyeglasses and beige button-up shirt, holding a dark keypad mobile phone upright. Across the navy counter stand two recurring airline employees: a man with navy turban, neatly groomed full beard and curled mustache, white shirt, dark navy vest, red tie and lanyard; beside him a woman with dark hair tied back, white shirt, navy vest and red neck scarf. Monitors on counter. Behind staff, fictional red header reads “INSTANTBULLY AIRLINE” and a red display reads “FLIGHT CANCELLED”; blue flight information screens, bright terminal light. Maintain a respectful portrayal; humor is in the situation, not anyone’s ethnicity.",
@@ -161,7 +173,7 @@
       },
       {
         "time": "10.000–15.067s",
-        "start": 10.0,
+        "start": 10,
         "end": 15.066666666666666,
         "duration": 5.066666666666666,
         "ref": "Agent reaction close-up",
@@ -210,9 +222,20 @@
     ],
     "originalBrief": "NomadGuard — fictional travel-protection service for frequent travelers aged 25–40. Flight delays, cancellations and travel disruptions create uncertainty, stress and unexpected financial loss. Core message: Travel with confidence knowing that you are protected when things go wrong. Modern, premium, trustworthy, confident, visually polished. Paid social: TikTok, Instagram Reels and Facebook Reels. Create an original, memorable ad with subtle humor where appropriate. Do not invent coverage, pricing, claims procedures, guarantees or product features.",
     "demoModel": {
-      "image": "Nano Banana",
-      "video": "Google Flow · Omni 1.2 (user-specified example)",
-      "text": "OpenAI / Claude / Gemini or HostedModel-AI · reference configuration; historical text provider not verified"
+      "image": "Nano Banana 2.1",
+      "video": "Omni 1.2",
+      "platform": "Google Flow",
+      "text": "OpenAI 6.0 Sol (agents 1–5) · Gemini 3.1 Pro with Vision (agents 6–7)",
+      "agents": {
+        "audience": "OpenAI 6.0 Sol",
+        "strategy": "OpenAI 6.0 Sol",
+        "director": "OpenAI 6.0 Sol",
+        "media": "OpenAI 6.0 Sol",
+        "audio": "OpenAI 6.0 Sol",
+        "qa": "Gemini 3.1 Pro with Vision",
+        "manager": "Gemini 3.1 Pro with Vision"
+      },
+      "provenance": "Reported demo configuration; historical inference logs not independently verified."
     },
     "meeting": [
       {
@@ -257,6 +280,7 @@
         "dialogue": "The completed commercial is ready for inspection. We have four source clips, reference frames, reconstructed prompts and the original nineteen-point-eight-second commercial. The intended outcome is a short, human-looking advertisement whose punchline naturally introduces the brand. The final player must show the exact original video, not a newly generated approximation. These are existing production assets, available for inspection. A new project requires live provider calls.",
         "prompt": "ROLE: Final Production Manager\n\nPRODUCT BRIEF:\nNomadGuard — fictional travel-protection service for frequent travelers aged 25–40. Flight delays, cancellations and travel disruptions create uncertainty, stress and unexpected financial loss. Core message: Travel with confidence knowing that you are protected when things go wrong. Modern, premium, trustworthy, confident, visually polished. Paid social: TikTok, Instagram Reels and Facebook Reels. Create an original, memorable ad with subtle humor where appropriate. Do not invent coverage, pricing, claims procedures, guarantees or product features.\n\nCREATIVE TASK:\nSummarize delivery assets and the intended marketing outcome. Check duration, aspect ratio, copy, media completeness and whether full playback and sound review are required. Do not claim historical API execution or automatic approval without logs.\n\nCONSTRAINTS: Realistic professional live-action advertising. No generic AI-looking footage, invented product coverage, pricing, unsupported guarantees or false performance claims. Use the previous specialist’s approved handoff; return an actionable explanation and structured production deliverables.\n\nHANDOFF TO: Final delivery"
       }
-    ]
+    ],
+    "targetDuration": 20
   }
 ]
